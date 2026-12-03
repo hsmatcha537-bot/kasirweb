@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, Store, ArrowRight, Settings2 } from 'lucide-react';
-import { getApiBaseUrl, setApiBaseUrl } from '../services/api';
+import { getApiBaseUrl, setApiBaseUrl, resetApiBaseUrl } from '../services/api';
 
 export const Login = ({ onShowToast }) => {
   const { login } = useAuth();
@@ -38,9 +38,16 @@ export const Login = ({ onShowToast }) => {
 
   const handleSaveApiUrl = (e) => {
     e.preventDefault();
-    setApiBaseUrl(apiUrl);
-    onShowToast(`API Base URL diperbarui: ${apiUrl}`, 'success');
+    const saved = setApiBaseUrl(apiUrl);
+    setApiUrl(saved);
+    onShowToast(`API Base URL diperbarui: ${saved}`, 'success');
     setShowApiConfig(false);
+  };
+
+  const handleResetApiUrl = () => {
+    const defaultUrl = resetApiBaseUrl();
+    setApiUrl(defaultUrl);
+    onShowToast(`API Base URL dikembalikan ke default: ${defaultUrl}`, 'info');
   };
 
   return (
@@ -149,13 +156,22 @@ export const Login = ({ onShowToast }) => {
                   onChange={(e) => setApiUrl(e.target.value)}
                   className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0A3981]"
                 />
-                <button
-                  type="button"
-                  onClick={handleSaveApiUrl}
-                  className="text-xs bg-[#0A3981] text-white px-3 py-1 rounded-lg font-semibold hover:bg-[#1565C0] transition"
-                >
-                  Simpan Endpoint
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveApiUrl}
+                    className="text-xs bg-[#0A3981] text-white px-3 py-1 rounded-lg font-semibold hover:bg-[#1565C0] transition"
+                  >
+                    Simpan Endpoint
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetApiUrl}
+                    className="text-xs bg-slate-200 text-slate-700 px-3 py-1 rounded-lg font-semibold hover:bg-slate-300 transition"
+                  >
+                    Reset Default
+                  </button>
+                </div>
               </div>
             )}
 

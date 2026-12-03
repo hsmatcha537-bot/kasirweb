@@ -1,10 +1,11 @@
 import axios from 'axios';
 
-const API_BASE_URL = localStorage.getItem('kasir_api_url') || 'http://localhost:3001/api';
+const DEFAULT_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '');
+const API_BASE_URL = (localStorage.getItem('kasir_api_url') || DEFAULT_API_URL).replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -30,8 +31,21 @@ api.interceptors.response.use(
 );
 
 export const setApiBaseUrl = (url) => {
-  localStorage.setItem('kasir_api_url', url);
-  api.defaults.baseURL = url;
+  const cleanUrl = (url || '').trim().replace(/\/+$/, '');
+  if (!cleanUrl) {
+    localStorage.removeItem('kasir_api_url');
+    api.defaults.baseURL = DEFAULT_API_URL;
+    return DEFAULT_API_URL;
+  }
+  localStorage.setItem('kasir_api_url', cleanUrl);
+  api.defaults.baseURL = cleanUrl;
+  return cleanUrl;
+};
+
+export const resetApiBaseUrl = () => {
+  localStorage.removeItem('kasir_api_url');
+  api.defaults.baseURL = DEFAULT_API_URL;
+  return DEFAULT_API_URL;
 };
 
 export const getApiBaseUrl = () => api.defaults.baseURL;
