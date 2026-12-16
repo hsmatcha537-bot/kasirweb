@@ -20,6 +20,7 @@ export const NewShopeeOrder = ({ onShowToast, onOrderCreated }) => {
     buyerName: '',
     buyerPhone: '',
     buyerEmail: '',
+    buyerPassword: '',
     storeName: '',
     businessMode: 'retail_grosir',
     planType: 'enterprise_lifetime',
@@ -70,6 +71,7 @@ export const NewShopeeOrder = ({ onShowToast, onOrderCreated }) => {
       buyerName: '',
       buyerPhone: '',
       buyerEmail: '',
+      buyerPassword: '',
       storeName: '',
       businessMode: 'retail_grosir',
       planType: 'enterprise_lifetime',
@@ -163,6 +165,34 @@ export const NewShopeeOrder = ({ onShowToast, onOrderCreated }) => {
                 value={formData.storeName}
                 onChange={(e) => setFormData({ ...formData, storeName: e.target.value })}
                 className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] text-slate-800"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Email Login Kasir (Opsional)
+              </label>
+              <input
+                type="email"
+                placeholder="Kosongkan untuk generate otomatis"
+                value={formData.buyerEmail}
+                onChange={(e) => setFormData({ ...formData, buyerEmail: e.target.value })}
+                className="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] text-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Password Login Awal (Opsional)
+              </label>
+              <input
+                type="text"
+                placeholder="Kosongkan untuk acak otomatis (misal: Kasir2026!)"
+                value={formData.buyerPassword}
+                onChange={(e) => setFormData({ ...formData, buyerPassword: e.target.value })}
+                className="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] text-slate-800"
               />
             </div>
           </div>

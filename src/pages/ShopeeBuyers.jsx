@@ -43,11 +43,16 @@ export const ShopeeBuyers = ({ onShowToast, onNavigateNewOrder }) => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const [chatMessageText, setChatMessageText] = useState('');
+  const [showEditCurrentPassword, setShowEditCurrentPassword] = useState(false);
+  const [showEditNewPassword, setShowEditNewPassword] = useState(false);
+  const [copiedEditTemplate, setCopiedEditTemplate] = useState(false);
+  const [copiedEditPass, setCopiedEditPass] = useState(false);
 
   // Edit form
   const [editForm, setEditForm] = useState({
     buyer_name: '',
     buyer_phone: '',
+    new_password: '',
     device_id: '',
     device_name: '',
     device_model: '',
@@ -90,9 +95,9 @@ export const ShopeeBuyers = ({ onShowToast, onNavigateNewOrder }) => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Generate & Copy Shopee Chat Message
-  const handleOpenChatMessage = (lic) => {
-    setSelectedLicense(lic);
+  // Helper: Generate Shopee Chat Message Template
+  const buildShopeeChatTemplate = (lic, overrides = {}) => {
+    if (!lic) return '';
     const defaultApkLink =
       localStorage.getItem('kasir_default_apk_url') ||
       'https://drive.google.com/uc?export=download&id=LINK_APK_KASIR_ANDA';
@@ -101,7 +106,14 @@ export const ShopeeBuyers = ({ onShowToast, onNavigateNewOrder }) => {
     if (lic.plan_type === 'starter_monthly') planName = 'Paket Bulanan (30 Hari)';
     if (lic.plan_type === 'pro_yearly') planName = 'Paket Tahunan (1 Tahun)';
 
-    const msg = `Halo Kak ${lic.buyer_name || 'Pembeli'}! 🙏
+    const buyerName = overrides.buyer_name?.trim() || lic.buyer_name || 'Pembeli';
+    const buyerEmail = lic.buyer_email || '(Lihat menu User Management)';
+    const passwordText =
+      overrides.new_password?.trim() ||
+      lic.buyer_initial_password ||
+      '(Sesuai password akun terdaftar)';
+
+    return `Halo Kak ${buyerName}! 🙏
 Terima kasih banyak telah berbelanja Aplikasi Kasir POS di toko kami di Shopee!
 
 Berikut akses & kode aktivasi resmi aplikasi kasir Anda:
@@ -113,10 +125,10 @@ ${defaultApkLink}
 ${lic.license_key}
 
 👤 Email Login Kasir:
-${lic.buyer_email || '(Lihat menu User Management)'}
+${buyerEmail}
 
 🔒 Password Login:
-${lic.buyer_initial_password || '(Sesuai password akun terdaftar)'}
+${passwordText}
 (PIN Kasir: 123456)
 
 ⏱️ Masa Aktif: ${planName}
@@ -131,8 +143,12 @@ ${lic.buyer_initial_password || '(Sesuai password akun terdaftar)'}
 *Catatan: Lisensi terikat pada HP Kakak. Jika sewaktu-waktu Kakak ganti HP baru, silakan hubungi kami di Shopee untuk dibantu reset lisensi gratis.*
 
 Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sampai bisa! Terima kasih banyak ⭐⭐⭐⭐⭐`;
+  };
 
-    setChatMessageText(msg);
+  // Generate & Copy Shopee Chat Message
+  const handleOpenChatMessage = (lic) => {
+    setSelectedLicense(lic);
+    setChatMessageText(buildShopeeChatTemplate(lic));
     setIsChatModalOpen(true);
   };
 
@@ -171,9 +187,14 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
   // Open Edit Modal
   const handleOpenEditModal = (lic) => {
     setSelectedLicense(lic);
+    setShowEditCurrentPassword(false);
+    setShowEditNewPassword(false);
+    setCopiedEditTemplate(false);
+    setCopiedEditPass(false);
     setEditForm({
       buyer_name: lic.buyer_name || '',
       buyer_phone: lic.buyer_phone || '',
+      new_password: '',
       device_id: lic.device_id || '',
       device_name: lic.device_name || '',
       device_model: lic.device_model || '',
@@ -188,8 +209,12 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
     if (!selectedLicense) return;
     try {
       setSubmitting(true);
-      await api.patch(`/licenses/${selectedLicense.id}`, editForm);
-      onShowToast('Data lisensi & perangkat berhasil diperbarui!', 'success');
+      const res = await api.patch(`/licenses/${selectedLicense.id}`, editForm);
+      const updatedRow = res?.data;
+      if (updatedRow) {
+        setSelectedLicense((prev) => ({ ...prev, ...updatedRow }));
+      }
+      onShowToast('Data lisensi, password & perangkat berhasil diperbarui!', 'success');
       setIsEditModalOpen(false);
       fetchLicenses();
     } catch (err) {
@@ -197,6 +222,22 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCopyEditTemplate = () => {
+    const text = buildShopeeChatTemplate(selectedLicense, editForm);
+    navigator.clipboard.writeText(text);
+    setCopiedEditTemplate(true);
+    onShowToast('Template pesan chat Shopee berhasil disalin!', 'success');
+    setTimeout(() => setCopiedEditTemplate(false), 2500);
+  };
+
+  const handleCopyEditPassword = (pwd) => {
+    if (!pwd) return;
+    navigator.clipboard.writeText(pwd);
+    setCopiedEditPass(true);
+    onShowToast('Password berhasil disalin!', 'info');
+    setTimeout(() => setCopiedEditPass(false), 2000);
   };
 
   // Unbind / Pindah HP
@@ -565,19 +606,27 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
                                 ? isPasswordVisible
                                   ? lic.buyer_initial_password
                                   : '••••••••'
-                                : '(Sesuai akun)'}
+                                : '(Belum tersimpan)'}
                             </span>
-                            {lic.buyer_initial_password && (
+                            {lic.buyer_initial_password ? (
                               <button
                                 onClick={() => togglePasswordVisibility(lic.id)}
-                                className="text-slate-400 hover:text-slate-600 p-0.5"
-                                title="Tampilkan Password"
+                                className="text-slate-400 hover:text-[#0A3981] p-0.5"
+                                title={isPasswordVisible ? 'Sembunyikan Password' : 'Lihat Password'}
                               >
                                 {isPasswordVisible ? (
-                                  <EyeOff className="w-3 h-3" />
+                                  <EyeOff className="w-3.5 h-3.5" />
                                 ) : (
-                                  <Eye className="w-3 h-3" />
+                                  <Eye className="w-3.5 h-3.5" />
                                 )}
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleOpenEditModal(lic)}
+                                className="text-[10px] font-bold text-[#0A3981] hover:underline ml-1"
+                                title="Atur / Lihat Password di Modal Edit"
+                              >
+                                Atur
                               </button>
                             )}
                           </div>
@@ -786,13 +835,13 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
         </div>
       </Modal>
 
-      {/* Modal: Edit Pembeli & Perangkat Tertaut */}
+      {/* Modal: Edit Pembeli, Password, Perangkat & Template Pesan */}
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        title="Edit Data Pembeli & Perangkat Tertaut"
+        title="Edit Pembeli, Password & Perangkat Tertaut"
         subtitle={`Kode Lisensi: ${selectedLicense?.license_key}`}
-        maxWidth="max-w-lg"
+        maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSaveEdit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -815,6 +864,78 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
                 className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981]"
                 placeholder="08xxxxxxxxxx"
               />
+            </div>
+          </div>
+
+          {/* Kredensial Akun & Fitur Lihat/Reset Password */}
+          <div className="p-3.5 bg-[#E8F1FD]/60 border border-blue-200 rounded-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0A3981] flex items-center gap-1.5">
+                <Key className="w-4 h-4" />
+                Akun Login & Password Kasir
+              </span>
+              <span className="text-[11px] font-mono font-semibold text-slate-600">
+                {selectedLicense?.buyer_email || '-'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Password Saat Ini
+                </label>
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-2">
+                  <span className="flex-1 text-xs font-mono font-bold text-slate-800 truncate">
+                    {selectedLicense?.buyer_initial_password
+                      ? showEditCurrentPassword
+                        ? selectedLicense.buyer_initial_password
+                        : '••••••••'
+                      : 'Belum tersimpan (isi di kanan)'}
+                  </span>
+                  {selectedLicense?.buyer_initial_password && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowEditCurrentPassword(!showEditCurrentPassword)}
+                        className="text-slate-400 hover:text-[#0A3981] p-0.5"
+                        title={showEditCurrentPassword ? 'Sembunyikan' : 'Lihat Password'}
+                      >
+                        {showEditCurrentPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyEditPassword(selectedLicense.buyer_initial_password)}
+                        className="text-slate-400 hover:text-[#0A3981] p-0.5"
+                        title="Salin Password"
+                      >
+                        {copiedEditPass ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Set / Reset Password Baru (Opsional)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showEditNewPassword ? 'text' : 'password'}
+                    value={editForm.new_password}
+                    onChange={(e) => setEditForm({ ...editForm, new_password: e.target.value })}
+                    className="w-full pl-3 pr-9 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] bg-white"
+                    placeholder="Isi untuk ubah / simpan password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditNewPassword(!showEditNewPassword)}
+                    className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600"
+                  >
+                    {showEditNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -887,6 +1008,30 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
               onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981]"
               placeholder="Catatan tambahan..."
+            />
+          </div>
+
+          {/* Salin Ulang Template Pesan Chat Shopee */}
+          <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                <MessageSquare className="w-4 h-4 text-amber-700" />
+                Salin Ulang Template Pesan Chat Shopee
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyEditTemplate}
+                className="flex items-center gap-1.5 px-3 py-1 bg-[#0A3981] hover:bg-[#1565C0] text-white text-[11px] font-bold rounded-lg transition"
+              >
+                {copiedEditTemplate ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedEditTemplate ? 'Tersalin!' : 'Salin Template Pesan'}</span>
+              </button>
+            </div>
+            <textarea
+              rows="6"
+              readOnly
+              value={buildShopeeChatTemplate(selectedLicense, editForm)}
+              className="w-full p-3 text-[11px] font-mono bg-white border border-amber-200 rounded-xl focus:outline-none text-slate-700 leading-relaxed select-all"
             />
           </div>
 
