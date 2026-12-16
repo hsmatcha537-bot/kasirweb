@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-const DEFAULT_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3001/api').replace(/\/+$/, '');
+const DEFAULT_API_URL = (import.meta.env.VITE_API_URL || 'https://kasirbackend.vercel.app/api').replace(/\/+$/, '');
 const API_BASE_URL = (localStorage.getItem('kasir_api_url') || DEFAULT_API_URL).replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 25000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -26,7 +26,10 @@ api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     const message = error.response?.data?.message || error.message || 'Terjadi kesalahan pada server';
-    return Promise.reject(new Error(message));
+    const err = new Error(message);
+    err.status = error.response?.status;
+    err.code = error.code;
+    return Promise.reject(err);
   }
 );
 
