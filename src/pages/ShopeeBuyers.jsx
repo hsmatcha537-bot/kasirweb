@@ -24,6 +24,7 @@ import {
   EyeOff,
   Phone,
   UserCheck,
+  Pencil,
 } from 'lucide-react';
 
 export const ShopeeBuyers = ({ onShowToast, onNavigateNewOrder }) => {
@@ -37,10 +38,21 @@ export const ShopeeBuyers = ({ onShowToast, onNavigateNewOrder }) => {
   // Modals state
   const [selectedLicense, setSelectedLicense] = useState(null);
   const [isUnbindModalOpen, setIsUnbindModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const [chatMessageText, setChatMessageText] = useState('');
+
+  // Edit form
+  const [editForm, setEditForm] = useState({
+    buyer_name: '',
+    buyer_phone: '',
+    device_id: '',
+    device_name: '',
+    device_model: '',
+    notes: '',
+  });
 
   // Extend form
   const [extendPlan, setExtendPlan] = useState('enterprise_lifetime');
@@ -101,10 +113,10 @@ ${defaultApkLink}
 ${lic.license_key}
 
 👤 Email Login Kasir:
-${lic.buyer_email || `${(lic.buyer_name || 'kasir').toLowerCase().replace(/[^a-z0-9]/g, '')}@poskasir.id`}
+${lic.buyer_email || '(Lihat menu User Management)'}
 
 🔒 Password Login:
-${lic.buyer_initial_password || 'Kasir2026!'}
+${lic.buyer_initial_password || '(Sesuai password akun terdaftar)'}
 (PIN Kasir: 123456)
 
 ⏱️ Masa Aktif: ${planName}
@@ -153,6 +165,37 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
         prev.map((l) => (l.id === lic.id ? { ...l, is_active: lic.is_active } : l))
       );
       onShowToast(err.message || 'Gagal mengubah status lisensi', 'error');
+    }
+  };
+
+  // Open Edit Modal
+  const handleOpenEditModal = (lic) => {
+    setSelectedLicense(lic);
+    setEditForm({
+      buyer_name: lic.buyer_name || '',
+      buyer_phone: lic.buyer_phone || '',
+      device_id: lic.device_id || '',
+      device_name: lic.device_name || '',
+      device_model: lic.device_model || '',
+      notes: lic.notes || '',
+    });
+    setIsEditModalOpen(true);
+  };
+
+  // Save Edit Buyer & Bound Device
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!selectedLicense) return;
+    try {
+      setSubmitting(true);
+      await api.patch(`/licenses/${selectedLicense.id}`, editForm);
+      onShowToast('Data lisensi & perangkat berhasil diperbarui!', 'success');
+      setIsEditModalOpen(false);
+      fetchLicenses();
+    } catch (err) {
+      onShowToast(err.message || 'Gagal memperbarui data lisensi', 'error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -512,27 +555,31 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
 
                           <div className="text-[11px] text-slate-500">
                             <span className="text-slate-400">Akun: </span>
-                            <span className="font-mono text-slate-700">{lic.buyer_email || 'kasir@toko.id'}</span>
+                            <span className="font-mono text-slate-700">{lic.buyer_email || '-'}</span>
                           </div>
 
                           <div className="flex items-center gap-1 text-[11px] text-slate-500">
                             <span className="text-slate-400">Pass: </span>
                             <span className="font-mono text-slate-700 font-semibold">
-                              {isPasswordVisible
-                                ? lic.buyer_initial_password || 'Kasir2026!'
-                                : '••••••••'}
+                              {lic.buyer_initial_password
+                                ? isPasswordVisible
+                                  ? lic.buyer_initial_password
+                                  : '••••••••'
+                                : '(Sesuai akun)'}
                             </span>
-                            <button
-                              onClick={() => togglePasswordVisibility(lic.id)}
-                              className="text-slate-400 hover:text-slate-600 p-0.5"
-                              title="Tampilkan Password"
-                            >
-                              {isPasswordVisible ? (
-                                <EyeOff className="w-3 h-3" />
-                              ) : (
-                                <Eye className="w-3 h-3" />
-                              )}
-                            </button>
+                            {lic.buyer_initial_password && (
+                              <button
+                                onClick={() => togglePasswordVisibility(lic.id)}
+                                className="text-slate-400 hover:text-slate-600 p-0.5"
+                                title="Tampilkan Password"
+                              >
+                                {isPasswordVisible ? (
+                                  <EyeOff className="w-3 h-3" />
+                                ) : (
+                                  <Eye className="w-3 h-3" />
+                                )}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -560,19 +607,31 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
                       {/* Hardware Smartphone */}
                       <td className="py-4 px-4">
                         {isBound ? (
-                          <div className="space-y-0.5">
+                          <div className="space-y-1">
                             <div className="flex items-center gap-1 text-slate-800 font-semibold">
                               <Smartphone className="w-3.5 h-3.5 text-blue-600" />
-                              <span className="truncate max-w-[130px]">
-                                {lic.device_model || lic.device_name || 'Android HP'}
+                              <span className="truncate max-w-[140px]">
+                                {lic.device_name || lic.device_model || 'Android HP'}
                               </span>
                             </div>
-                            <span className="font-mono text-[10px] text-slate-500 block truncate max-w-[130px]">
+                            <span className="font-mono text-[10px] text-slate-500 block truncate max-w-[140px]">
                               UUID: {lic.device_id}
                             </span>
-                            <span className="text-[10px] text-emerald-600 font-bold block">
-                              Teraktivasi
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-emerald-600 font-bold">
+                                Teraktivasi
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLicense(lic);
+                                  setIsUnbindModalOpen(true);
+                                }}
+                                className="text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded transition"
+                              >
+                                Lepas HP
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
@@ -625,6 +684,16 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
                             <span>Kirim Chat</span>
                           </button>
 
+                          {/* Edit Pembeli & Perangkat */}
+                          <button
+                            onClick={() => handleOpenEditModal(lic)}
+                            className="px-2 py-1.5 text-slate-600 hover:text-[#0A3981] hover:bg-slate-100 rounded-lg transition font-bold text-xs flex items-center gap-1"
+                            title="Edit Data Pembeli / Perangkat Tertaut"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+
                           {/* Pindah HP / Unbind */}
                           {isBound && (
                             <button
@@ -632,10 +701,11 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
                                 setSelectedLicense(lic);
                                 setIsUnbindModalOpen(true);
                               }}
-                              className="p-1.5 text-slate-500 hover:text-[#0A3981] hover:bg-slate-100 rounded-lg transition"
-                              title="Reset / Pindah HP (jika pembeli ganti HP baru)"
+                              className="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition font-bold text-xs flex items-center gap-1"
+                              title="Reset / Lepas HP agar pembeli bisa aktivasi ulang di HP lain"
                             >
-                              <Unlink className="w-4 h-4" />
+                              <Unlink className="w-3.5 h-3.5" />
+                              <span>Reset HP</span>
                             </button>
                           )}
 
@@ -678,7 +748,7 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
         isOpen={isChatModalOpen}
         onClose={() => setIsChatModalOpen(false)}
         title="Format Pesan Chat Shopee Pembeli"
-        subtitle={`Kirimkan teks ini ke ruang obrolan Shopee untuk ${selectedLicense?.buyer_name}`}
+        subtitle={`Kirimkan teks ini ke ruang obrolan Shopee untuk ${selectedLicense?.buyer_name || selectedLicense?.store_name || 'Pembeli'}`}
         maxWidth="max-w-xl"
       >
         <div className="space-y-4">
@@ -716,12 +786,135 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
         </div>
       </Modal>
 
+      {/* Modal: Edit Pembeli & Perangkat Tertaut */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title="Edit Data Pembeli & Perangkat Tertaut"
+        subtitle={`Kode Lisensi: ${selectedLicense?.license_key}`}
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Nama Pembeli</label>
+              <input
+                type="text"
+                value={editForm.buyer_name}
+                onChange={(e) => setEditForm({ ...editForm, buyer_name: e.target.value })}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981]"
+                placeholder="Nama pembeli"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">No. HP / WhatsApp</label>
+              <input
+                type="text"
+                value={editForm.buyer_phone}
+                onChange={(e) => setEditForm({ ...editForm, buyer_phone: e.target.value })}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981]"
+                placeholder="08xxxxxxxxxx"
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0A3981] flex items-center gap-1.5">
+                <Smartphone className="w-4 h-4" />
+                Pengaturan Perangkat Tertaut (Hardware Lock)
+              </span>
+              {editForm.device_id && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditForm({
+                      ...editForm,
+                      device_id: '',
+                      device_name: '',
+                      device_model: '',
+                    })
+                  }
+                  className="text-[11px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg transition"
+                >
+                  Kosongkan / Lepas HP
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Hardware Device ID (Kosongkan agar HP baru bisa aktivasi)
+              </label>
+              <input
+                type="text"
+                value={editForm.device_id}
+                onChange={(e) => setEditForm({ ...editForm, device_id: e.target.value })}
+                className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] bg-white"
+                placeholder="Belum terikat perangkat (kosong)"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Nama Terminal / Kasir</label>
+                <input
+                  type="text"
+                  value={editForm.device_name}
+                  onChange={(e) => setEditForm({ ...editForm, device_name: e.target.value })}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] bg-white"
+                  placeholder="Contoh: Kasir HP Utama"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">Model Perangkat</label>
+                <input
+                  type="text"
+                  value={editForm.device_model}
+                  onChange={(e) => setEditForm({ ...editForm, device_model: e.target.value })}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981] bg-white"
+                  placeholder="Contoh: Android HP"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Catatan</label>
+            <input
+              type="text"
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A3981]"
+              placeholder="Catatan tambahan..."
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2 text-xs font-bold text-white bg-[#0A3981] hover:bg-[#1565C0] rounded-xl transition disabled:opacity-50"
+            >
+              {submitting ? 'Menyimpan...' : 'Simpan Perubahan'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Modal: Perpanjang Masa Aktif */}
       <Modal
         isOpen={isExtendModalOpen}
         onClose={() => setIsExtendModalOpen(false)}
         title="Perpanjang Masa Aktif Lisensi"
-        subtitle={`Pembeli: ${selectedLicense?.buyer_name} • Kunci: ${selectedLicense?.license_key}`}
+        subtitle={`Pembeli: ${selectedLicense?.buyer_name || selectedLicense?.store_name || 'Pembeli'} • Kunci: ${selectedLicense?.license_key}`}
         maxWidth="max-w-md"
       >
         <form onSubmit={handleExtend} className="space-y-4">
@@ -764,7 +957,7 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
         isOpen={isUnbindModalOpen}
         onClose={() => setIsUnbindModalOpen(false)}
         title="Reset Keterikatan HP (Pindah Perangkat)"
-        subtitle={`Pembeli: ${selectedLicense?.buyer_name}`}
+        subtitle={`Pembeli: ${selectedLicense?.buyer_name || selectedLicense?.store_name || 'Pembeli'}`}
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
@@ -812,7 +1005,7 @@ Jika ada kendala instalasi, silakan balas pesan ini ya kak. Kami siap memandu sa
             <div>
               <p className="font-bold">Peringatan Hapus Data</p>
               <p className="mt-0.5 text-rose-800">
-                Apakah Anda yakin ingin menghapus lisensi <strong>{selectedLicense?.license_key}</strong> milik <strong>{selectedLicense?.buyer_name}</strong>?
+                Apakah Anda yakin ingin menghapus lisensi <strong>{selectedLicense?.license_key}</strong> milik <strong>{selectedLicense?.buyer_name || selectedLicense?.store_name || 'Pembeli'}</strong>?
                 Tindakan ini tidak dapat dibatalkan.
               </p>
             </div>

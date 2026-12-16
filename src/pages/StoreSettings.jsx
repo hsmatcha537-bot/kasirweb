@@ -132,7 +132,7 @@ export const StoreSettings = ({ onShowToast }) => {
               >
                 <option value="retail">Retail (Minimarket / Toko)</option>
                 <option value="retail_grosir">Retail & Grosir Bertingkat</option>
-                <option value="fnb">F&B / Cafe / Resto</option>
+                <option value="resto_cafe">F&B / Cafe / Resto</option>
               </select>
             </div>
 
